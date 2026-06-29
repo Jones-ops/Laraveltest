@@ -1,66 +1,81 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Ticket Tiers API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A CRUD API slice for event ticket tiers, built as a demonstration of clean Laravel patterns.
 
-## About Laravel
+## Architecture
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+```
+routes/api.php                    →  API routes (auth:sanctum)
+app/Http/Controllers/Api/
+  TicketTierController.php        →  --api resource controller (index, store, show, update, destroy, publish)
+app/Data/TicketTier/
+  CreateTicketTierData.php        →  Input + validation for creation
+  UpdateTicketTierData.php        →  Input + validation for updates (nullable fields)
+app/Actions/TicketTier/
+  CreateTicketTierAction.php      →  Write logic: create
+  UpdateTicketTierAction.php      →  Write logic: update
+  DeleteTicketTierAction.php      →  Write logic: soft delete
+  PublishTicketTierAction.php     →  Write logic: set is_published = true
+app/Models/
+  TicketTier.php                  →  Eloquent model (soft deletes, scopes, casts)
+  Event.php                       →  Minimal event model
+app/Policies/
+  TicketTierPolicy.php            →  Authorization (spatie/laravel-permission)
+app/Queries/
+  TicketTierQuery.php             →  Spatie Query Builder (filter, sort, include, paginate)
+app/Http/Resources/
+  TicketTierResource.php          →  API resource with whenHas / whenLoaded
+  ApiResource.php                 →  Consistent response envelope { message, data }
+database/migrations/
+  2026_06_29_191307_create_ticket_tiers_table.php
+database/seeders/
+  RolePermissionSeeder.php        →  Seeds permissions and admin role
+lang/en/
+  ticket_tiers.php                →  Localized messages
+  api.php                         →  Generic API messages
+```
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Setup
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```bash
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+php artisan db:seed --class=Database\\Seeders\\RolePermissionSeeder
+php artisan test
+```
 
-## Learning Laravel
+## Endpoints
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+| Method | URI | Action |
+|--------|-----|--------|
+| GET | `/api/ticket-tiers` | Index (paginated, filterable, sortable) |
+| POST | `/api/ticket-tiers` | Store |
+| GET | `/api/ticket-tiers/{id}` | Show |
+| PUT | `/api/ticket-tiers/{id}` | Update |
+| DELETE | `/api/ticket-tiers/{id}` | Soft delete |
+| POST | `/api/ticket-tiers/{id}/publish` | Publish |
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+All endpoints require `auth:sanctum`. The user must hold the relevant permission (`ticket_tiers.view`, `.create`, `.update`, `.delete`, `.publish`).
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Query Builder
 
-## Laravel Sponsors
+- **Filters**: `event_id` (exact), `channel` (callback → `availableOnChannel`), `active` (scope)
+- **Sorts**: `name`, `price`, `created_at` (default: `-created_at`)
+- **Includes**: `event`
+- **Pagination**: `?per_page=15` (default: 15)
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## Assumptions
 
-### Premium Partners
+These reasonable assumptions were made where the spec was ambiguous:
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Ambiguity | Assumption |
+|-----------|------------|
+| `sales_channels` allowed values | `['web', 'box_office', 'mobile']` |
+| Permission names | `ticket_tiers.view`, `.create`, `.update`, `.delete`, `.publish` |
+| `event_id` mutable on update? | No — excluded from `UpdateTicketTierData`; immutable after creation |
+| Decimal precision | `decimal(10, 2)` — standard for currency |
+| Default sort | Descending `created_at` (`latest()` semantics) |
+| `per_page` default | 15 |
+| Auth guard | `auth:sanctum` (Laravel Sanctum) |
+| `Optional` vs nullable in Data | Used nullable (`?type $prop = null`) instead of Spatie's `Optional` type — functionally equivalent, more familiar, avoids wrapping every access in `->has()` checks |
